@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PreCall">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="description" content="Never walk into a phone call unprepared again. Get a personalized briefing before every important call.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞</text></svg>">
+<title>PreCall</title>
+<link rel="manifest" href="/manifest.json">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #FAFAF9;
+  --fg: #0D0D0D;
+  --muted: #94A3B8;
+  --border: #E2E8F0;
+  --card: #FFFFFF;
+  --card-border: #F1F5F9;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.screen {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 20px;
+  padding-top: calc(var(--safe-top) + 12px);
+  padding-bottom: calc(var(--safe-bottom) + 24px);
+  animation: fadeUp 0.25s ease-out;
+}
+.screen.hidden { display: none; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.7; }
+}
+
+.screen::-webkit-scrollbar { width: 0; }
+
+/* --- Header --- */
+.header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0 4px; position: sticky; top: 0;
+  background: var(--bg); z-index: 20;
+}
+.logo-row { display: flex; align-items: center; gap: 9px; }
+.logo-text { font-size: 19px; font-weight: 700; letter-spacing: -0.5px; }
+.history-btn {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 11px; border-radius: 8px;
+  font-size: 12px; font-weight: 600; color: #64748B;
+  background: var(--card-border); border: none; cursor: pointer;
+  font-family: inherit;
+}
+
+/* --- Hero --- */
+.hero { padding: 32px 0 24px; }
+.hero h1 { font-size: 30px; font-weight: 700; line-height: 1.12; letter-spacing: -0.8px; margin-bottom: 10px; }
+.hero p { font-size: 14.5px; color: var(--muted); line-height: 1.55; max-width: 360px; }
+
+/* --- Input --- */
+.input-wrap {
+  border: 2px solid var(--border); border-radius: 16px;
+  background: var(--card); overflow: hidden;
+  transition: border-color 0.15s; margin-bottom: 6px;
+}
+.input-wrap:focus-within { border-color: #94A3B8; }
+.input-wrap textarea {
+  width: 100%; padding: 14px 14px 6px; border: none;
+  font-size: 15px; line-height: 1.5; color: var(--fg);
+  resize: none; font-family: 'DM Sans', sans-serif;
+  background: transparent; outline: none;
+}
+.prep-btn {
+  display: block; width: calc(100% - 14px); margin: 4px 7px 7px;
+  padding: 13px 20px; background: var(--fg); color: #fff;
+  font-size: 15px; font-weight: 600; border-radius: 12px;
+  border: none; cursor: pointer; font-family: inherit;
+  letter-spacing: -0.2px; transition: opacity 0.15s;
+}
+.prep-btn:disabled { opacity: 0.35; cursor: default; }
+.prep-btn:active:not(:disabled) { transform: scale(0.98); }
+.usage-note { font-size: 11.5px; color: var(--muted); text-align: center; padding: 4px 0 0; }
+
+/* --- Error --- */
+.error-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; margin: 12px 0;
+  background: #FEF2F2; border: 1px solid #FECACA;
+  border-radius: 12px; font-size: 13px; color: #DC2626;
+}
+.error-bar button { color: #DC2626; background: none; border: none; font-size: 15px; cursor: pointer; padding: 2px 4px; }
+
+/* --- Examples --- */
+.examples-label {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.5px; margin: 20px 0 10px;
+}
+.examples-list { display: flex; flex-direction: column; gap: 7px; }
+.example-chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; background: var(--card);
+  border: 1px solid var(--card-border); border-radius: 12px;
+  text-align: left; cursor: pointer; width: 100%;
+  font-family: inherit; font-size: 13px; color: #475569;
+  line-height: 1.4; transition: border-color 0.12s;
+}
+.example-chip:active { border-color: #CBD5E1; background: #F8FAFC; }
+.example-icon {
+  width: 30px; height: 30px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+
+/* --- How it works --- */
+.how-grid { display: flex; gap: 10px; margin: 28px 0 16px; }
+.how-step { flex: 1; padding: 14px 10px; background: var(--card); border-radius: 12px; border: 1px solid var(--card-border); }
+.how-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--fg); color: #fff;
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 7px;
+}
+.how-title { font-size: 12.5px; font-weight: 600; margin-bottom: 3px; }
+.how-desc { font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+
+/* --- Generating --- */
+.gen-center {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center;
+  min-height: calc(100vh - 120px); padding: 0 20px;
+}
+.gen-ring {
+  width: 80px; height: 80px; border-radius: 50%;
+  border: 3px solid; display: flex;
+  align-items: center; justify-content: center;
+  animation: pulse 2s ease-in-out infinite;
+  font-size: 34px; margin-bottom: 20px;
+}
+.gen-stage { font-size: 16px; font-weight: 600; margin-bottom: 10px; min-height: 22px; }
+.gen-input { font-size: 13px; color: var(--muted); font-style: italic; max-width: 300px; line-height: 1.4; margin-bottom: 20px; }
+.gen-bar { width: 100%; max-width: 260px; height: 4px; background: var(--card-border); border-radius: 4px; overflow: hidden; }
+.gen-bar-fill { height: 100%; border-radius: 4px; transition: width 0.7s ease-out; }
+
+/* --- Briefing --- */
+.brief-topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0 10px; position: sticky; top: 0;
+  background: var(--bg); z-index: 20;
+}
+.back-btn { font-size: 14px; font-weight: 500; color: #64748B; padding: 6px 0; background: none; border: none; cursor: pointer; font-family: inherit; }
+.domain-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 16px; font-size: 11.5px; font-weight: 600; }
+.brief-summary { border-left: 4px solid; padding-left: 14px; margin-bottom: 22px; }
+.brief-summary h2 { font-size: 19px; font-weight: 700; line-height: 1.3; letter-spacing: -0.3px; }
+.brief-summary .duration { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+
+.section { margin-bottom: 22px; }
+.section-head { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+.section-head .icon { font-size: 15px; }
+.section-head .title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+
+.callout-box { border-left: 3px solid; padding: 11px 14px; border-radius: 0 10px 10px 0; font-size: 13.5px; line-height: 1.6; color: #334155; }
+.quote-box { border-left: 3px solid; padding: 12px 14px; border-radius: 0 10px 10px 0; font-size: 14.5px; font-style: italic; color: #1a1a1a; line-height: 1.6; }
+
+.check-item { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.check-box {
+  width: 20px; height: 20px; border-radius: 6px; border: 2px solid #CBD5E1;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px; transition: all 0.12s;
+}
+.check-box.checked { border-color: transparent; }
+.check-box.checked::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 700; }
+.check-label { font-size: 13.5px; color: #334155; line-height: 1.5; transition: all 0.12s; }
+.check-item.done .check-label { text-decoration: line-through; opacity: 0.45; }
+
+.list-item { display: flex; align-items: flex-start; gap: 9px; padding: 5px 0; }
+.list-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 7px; }
+.list-num { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.list-text { font-size: 13.5px; color: #334155; line-height: 1.55; }
+
+.power-card { border-left: 3px solid; padding: 9px 13px; background: #FEF2F2; border-radius: 0 10px 10px 0; margin-bottom: 7px; }
+.power-card span { font-size: 13px; color: #1a1a1a; line-height: 1.55; font-family: 'JetBrains Mono', monospace; font-weight: 400; letter-spacing: -0.2px; }
+
+.warn-item { display: flex; align-items: flex-start; gap: 7px; padding: 8px 11px; background: #FFFBEB; border-radius: 10px; margin-bottom: 5px; }
+.warn-item .icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+.warn-item .text { font-size: 12.5px; color: #92400E; line-height: 1.5; }
+
+.dial-area { position: sticky; bottom: 0; padding: 14px 0 calc(var(--safe-bottom) + 6px); background: linear-gradient(transparent, var(--bg) 18%); margin-top: 28px; }
+.dial-btn {
+  display: block; width: 100%; padding: 15px 20px; color: #fff;
+  font-size: 15.5px; font-weight: 700; border-radius: 14px;
+  border: none; cursor: pointer; font-family: inherit;
+  letter-spacing: -0.2px; box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  transition: transform 0.1s;
+}
+.dial-btn:active { transform: scale(0.97); }
+
+.outcome-display { display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; border-radius: 12px; border: 2px solid; background: var(--card); margin-top: 22px; }
+.outcome-display .label { font-size: 13.5px; font-weight: 600; }
+.outcome-display .notes { font-size: 12px; color: #64748B; }
+
+/* --- Modal --- */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: flex-end; justify-content: center; z-index: 200; animation: fadeUp 0.15s ease-out; }
+.modal-overlay.hidden { display: none; }
+.modal { width: 100%; max-width: 480px; background: var(--card); border-radius: 20px 20px 0 0; padding: 24px 20px calc(var(--safe-bottom) + 28px); }
+.modal h3 { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 14px; }
+.modal textarea { width: 100%; padding: 11px 13px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 13.5px; line-height: 1.5; color: #334155; resize: none; font-family: 'DM Sans', sans-serif; margin-bottom: 14px; background: #F8FAFC; outline: none; }
+.modal textarea:focus { border-color: #94A3B8; }
+.outcome-btns { display: flex; flex-direction: column; gap: 7px; }
+.outcome-btn { padding: 12px 14px; border-radius: 12px; border: 2px solid; font-size: 13.5px; font-weight: 600; background: var(--card); cursor: pointer; font-family: inherit; transition: background 0.12s; }
+.outcome-btn:active { background: #F8FAFC; }
+
+/* --- History --- */
+.history-title { font-size: 16px; font-weight: 700; }
+.history-list { display: flex; flex-direction: column; gap: 9px; padding-top: 8px; }
+.history-card {
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 12px 14px; background: var(--card);
+  border: 1px solid var(--card-border); border-radius: 14px;
+  text-align: left; cursor: pointer; width: 100%;
+  font-family: inherit; transition: background 0.12s;
+}
+.history-card:active { background: #F8FAFC; }
+.history-card-top { display: flex; justify-content: space-between; align-items: center; }
+.history-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 10px; font-size: 10.5px; font-weight: 600; }
+.history-date { font-size: 10.5px; color: var(--muted); }
+.history-input { font-size: 13.5px; color: #334155; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.history-outcome { font-size: 11.5px; font-weight: 600; }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 80px; text-align: center; }
+.empty-state p { color: var(--muted); margin-top: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- HOME -->
+  <div id="screen-home" class="screen">
+    <div class="header">
+      <div class="logo-row">
+        <div class="logo-mark">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M14 2L4 8v12l10 6 10-6V8L14 2z" fill="#0D0D0D"/>
+            <path d="M10 12.5h8M10 15.5h5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="19" cy="10" r="2.5" fill="#22C55E" stroke="#0D0D0D"/>
+          </svg>
+        </div>
+        <span class="logo-text">PreCall</span>
+      </div>
+      <button class="history-btn" id="go-history-btn" style="display:none" onclick="showHistory()">
+        <span style="font-size:13px;opacity:0.5">📋</span>
+        <span id="history-count">0</span>
+      </button>
+    </div>
+
+    <div class="hero">
+      <h1>Never walk into a call blind again.</h1>
+      <p>Tell us who you're calling and why — we'll prepare you with exactly what to expect, what to say, and how to win.</p>
+    </div>
+
+    <div>
+      <div class="input-wrap">
+        <textarea id="call-input" rows="3" placeholder="e.g. Calling my insurance about a denied physical therapy claim..."></textarea>
+        <button class="prep-btn" id="prep-btn" disabled onclick="startGeneration()">Prep My Call →</button>
+      </div>
+      <div class="usage-note" id="usage-note"></div>
+    </div>
+
+    <div id="error-bar" class="error-bar" style="display:none">
+      <span id="error-msg"></span>
+      <button onclick="hideError()">✕</button>
+    </div>
+
+    <div class="examples-label">Try one of these</div>
+    <div class="examples-list" id="examples-list"></div>
+
+    <div class="how-grid">
+      <div class="how-step"><div class="how-num">1</div><div class="how-title">Describe your call</div><div class="how-desc">Who you're calling and why, in your own words</div></div>
+      <div class="how-step"><div class="how-num">2</div><div class="how-title">Get your briefing</div><div class="how-desc">What they'll ask, what to say, and how to escalate</div></div>
+      <div class="how-step"><div class="how-num">3</div><div class="how-title">Make the call</div><div class="how-desc">One tap to dial — briefing stays open for reference</div></div>
+    </div>
+  </div>
+
+  <!-- GENERATING -->
+  <div id="screen-generating" class="screen hidden">
+    <div class="gen-center">
+      <div class="gen-ring" id="gen-ring">📞</div>
+      <div class="gen-stage" id="gen-stage">Analyzing your scenario</div>
+      <div class="gen-input" id="gen-input"></div>
+      <div class="gen-bar"><div class="gen-bar-fill" id="gen-bar-fill" style="width:8%"></div></div>
+    </div>
+  </div>
+
+  <!-- BRIEFING -->
+  <div id="screen-briefing" class="screen hidden"></div>
+
+  <!-- HISTORY -->
+  <div id="screen-history" class="screen hidden"></div>
+
+  <!-- OUTCOME MODAL -->
+  <div id="outcome-modal" class="modal-overlay hidden" onclick="closeOutcomeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h3>How'd the call go?</h3>
+      <textarea id="outcome-notes" rows="3" placeholder="Any notes? (optional) e.g. 'They gave me reference #12345'"></textarea>
+      <div class="outcome-btns">
+        <button class="outcome-btn" style="border-color:#22C55E;color:#22C55E" onclick="submitOutcome('resolved')">✅ Resolved</button>
+        <button class="outcome-btn" style="border-color:#F59E0B;color:#F59E0B" onclick="submitOutcome('callback')">🔄 Need to call back</button>
+        <button class="outcome-btn" style="border-color:#EF4444;color:#EF4444" onclick="submitOutcome('nowhere')">❌ Got nowhere</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// PRECALL APP
+// ============================================================
+
+// --- State ---
+let state = { briefings: [], currentBriefingId: null };
+try {
+  const saved = localStorage.getItem('precall_state');
+  if (saved) { const p = JSON.parse(saved); if (p.briefings) state.briefings = p.briefings; }
+} catch(e) {}
+function saveState() { try { localStorage.setItem('precall_state', JSON.stringify(state)); } catch(e) {} }
+
+// --- Domains ---
+const DOMAINS = {
+  insurance:  { bg:'#FEF3C7', accent:'#D97706', icon:'🛡️', label:'Insurance' },
+  medical:    { bg:'#DBEAFE', accent:'#2563EB', icon:'🏥', label:'Medical' },
+  telecom:    { bg:'#E0E7FF', accent:'#4F46E5', icon:'📡', label:'Telecom' },
+  utility:    { bg:'#D1FAE5', accent:'#059669', icon:'⚡', label:'Utilities' },
+  government: { bg:'#FEE2E2', accent:'#DC2626', icon:'🏛️', label:'Government' },
+  property:   { bg:'#FCE7F3', accent:'#DB2777', icon:'🏠', label:'Property' },
+  education:  { bg:'#EDE9FE', accent:'#7C3AED', icon:'🎓', label:'Education' },
+  banking:    { bg:'#ECFDF5', accent:'#047857', icon:'🏦', label:'Banking' },
+  general:    { bg:'#F3F4F6', accent:'#4B5563', icon:'📞', label:'General' },
+};
+
+function detectDomain(input) {
+  const l = input.toLowerCase();
+  if (/insur|claim|denied|coverage|deductible|copay|anthem|cigna|aetna|united\s*health|bcbs|blue\s*cross|humana|kaiser/i.test(l)) return 'insurance';
+  if (/hospital|medical|bill|doctor|prescription|pharmacy|appointment|specialist|referral/i.test(l)) return 'medical';
+  if (/comcast|xfinity|att|at&t|verizon|t-mobile|sprint|spectrum|cox|frontier|cancel.*service|early termination|internet|cable|phone plan/i.test(l)) return 'telecom';
+  if (/electric|gas|water|utility|power|energy|pg&?e|con\s*ed|duke energy/i.test(l)) return 'utility';
+  if (/irs|tax|social\s*security|ssa|dmv|passport|visa|immigration|uscis|medicaid|medicare|unemployment|disability/i.test(l)) return 'government';
+  if (/landlord|rent|lease|tenant|repair|maintenance|deposit|evict|property\s*manag/i.test(l)) return 'property';
+  if (/school|iep|teacher|principal|enrollment|tuition|college|university|student\s*loan/i.test(l)) return 'education';
+  if (/bank|credit\s*card|mortgage|loan|overdraft|fee|chase|wells\s*fargo|citi|boa|capital\s*one/i.test(l)) return 'banking';
+  return 'general';
+}
+
+// --- Examples ---
+const EXAMPLES = [
+  "Calling my insurance about a denied physical therapy claim",
+  "Calling Comcast to cancel without paying the early termination fee",
+  "Calling the hospital about a $4,200 ER bill that seems too high",
+  "Calling my landlord about a broken heater they keep ignoring",
+  "Calling the IRS about a notice I received",
+  "Calling my bank to dispute a fraudulent charge",
+];
+
+function initExamples() {
+  const list = document.getElementById('examples-list');
+  list.innerHTML = EXAMPLES.map(ex => {
+    const d = DOMAINS[detectDomain(ex)];
+    return `<button class="example-chip" onclick="useExample(this)" data-text="${ex.replace(/"/g,'&quot;')}">
+      <span class="example-icon" style="background:${d.bg};color:${d.accent}">${d.icon}</span>
+      <span>${ex}</span>
+    </button>`;
+  }).join('');
+}
+
+function useExample(el) {
+  const ta = document.getElementById('call-input');
+  ta.value = el.dataset.text;
+  ta.focus();
+  updatePrepBtn();
+}
+
+// --- Helpers ---
+function updatePrepBtn() { document.getElementById('prep-btn').disabled = !document.getElementById('call-input').value.trim(); }
+
+function updateUsageNote() {
+  const count = state.briefings.length;
+  const btn = document.getElementById('go-history-btn');
+  if (count > 0) { btn.style.display = 'flex'; document.getElementById('history-count').textContent = count; }
+  const remaining = 3 - count;
+  const note = document.getElementById('usage-note');
+  note.textContent = (count > 0 && remaining > 0) ? `${remaining} free briefing${remaining !== 1 ? 's' : ''} remaining this month` : '';
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  const s = document.getElementById('screen-' + name);
+  s.classList.remove('hidden');
+  s.style.animation = 'none'; s.offsetHeight; s.style.animation = '';
+  s.scrollTop = 0;
+}
+
+function showError(msg) { document.getElementById('error-msg').textContent = msg; document.getElementById('error-bar').style.display = 'flex'; }
+function hideError() { document.getElementById('error-bar').style.display = 'none'; }
+function esc(str) { if (!str) return ''; const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+function goHome() { showScreen('home'); updateUsageNote(); }
+
+// --- Generate ---
+let genInt = null, stageInt = null;
+
+async function startGeneration() {
+  const input = document.getElementById('call-input').value.trim();
+  if (!input) return;
+  hideError();
+  showScreen('generating');
+
+  const domain = detectDomain(input);
+  const d = DOMAINS[domain];
+  document.getElementById('gen-ring').textContent = d.icon;
+  document.getElementById('gen-ring').style.borderColor = d.accent;
+  document.getElementById('gen-input').textContent = '"' + input + '"';
+  document.getElementById('gen-bar-fill').style.background = d.accent;
+  document.getElementById('gen-bar-fill').style.width = '8%';
+
+  const stages = ['Analyzing your scenario','Identifying the right department','Building your call strategy','Preparing power phrases','Finalizing your briefing'];
+  let si = 0, dots = '';
+  clearInterval(genInt); clearInterval(stageInt);
+  genInt = setInterval(() => { dots = dots.length >= 3 ? '' : dots + '.'; document.getElementById('gen-stage').textContent = stages[si] + dots; }, 400);
+  stageInt = setInterval(() => { si = Math.min(si + 1, stages.length - 1); document.getElementById('gen-bar-fill').style.width = Math.min(15 + si * 20, 92) + '%'; }, 2200);
+
+  try {
+    const response = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ input }),
+    });
+
+    clearInterval(genInt); clearInterval(stageInt);
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'API error');
+
+    const briefing = {
+      id: Date.now().toString(),
+      input, data: data.briefing, domain,
+      createdAt: new Date().toISOString(),
+      outcome: null, outcomeNotes: null,
+    };
+    state.briefings.unshift(briefing);
+    state.currentBriefingId = briefing.id;
+    saveState(); updateUsageNote();
+    renderBriefing(briefing);
+    showScreen('briefing');
+  } catch (err) {
+    clearInterval(genInt); clearInterval(stageInt);
+    showScreen('home');
+    showError(err.message || 'Something went wrong. Please try again.');
+  }
+}
+
+// --- Render briefing ---
+function renderBriefing(b) {
+  const el = document.getElementById('screen-briefing');
+  const d = b.data, dom = DOMAINS[b.domain];
+
+  let h = `
+    <div class="brief-topbar">
+      <button class="back-btn" onclick="goHome()">← New Call</button>
+      <span class="domain-badge" style="background:${dom.bg};color:${dom.accent}">${dom.icon} ${dom.label}</span>
+    </div>
+    <div class="brief-summary" style="border-left-color:${dom.accent}">
+      <h2>${esc(d.summary)}</h2>
+      ${d.estimated_duration ? `<div class="duration">⏱ ${esc(d.estimated_duration)}</div>` : ''}
+    </div>`;
+
+  if (d.before_you_dial?.length) {
+    h += `<div class="section"><div class="section-head"><span class="icon">📋</span><span class="title" style="color:#0D9488">Before You Dial</span></div>
+    ${d.before_you_dial.map((x,i) => `<div class="check-item" onclick="toggleCheck(this)"><div class="check-box" style="--accent:#0D9488"></div><span class="check-label">${esc(x)}</span></div>`).join('')}</div>`;
+  }
+  if (d.phone_tree_shortcut) {
+    h += `<div class="section"><div class="section-head"><span class="icon">📲</span><span class="title" style="color:#7C3AED">Phone Tree Shortcut</span></div>
+    <div class="callout-box" style="border-left-color:#7C3AED;background:#7C3AED0a">${esc(d.phone_tree_shortcut)}</div></div>`;
+  }
+  if (d.opening_line) {
+    h += `<div class="section"><div class="section-head"><span class="icon">💬</span><span class="title" style="color:#2563EB">Your Opening Line</span></div>
+    <div class="quote-box" style="border-left-color:#2563EB;background:#2563EB0a">"${esc(d.opening_line)}"</div></div>`;
+  }
+  if (d.theyll_ask?.length) {
+    h += `<div class="section"><div class="section-head"><span class="icon">❓</span><span class="title" style="color:#D97706">They'll Ask You</span></div>
+    ${d.theyll_ask.map(x => `<div class="list-item"><span class="list-dot" style="background:#D97706"></span><span class="list-text">${esc(x)}</span></div>`).join('')}</div>`;
+  }
+  if (d.you_should_ask?.length) {
+    h += `<div class="section"><div class="section-head"><span class="icon">🎯</span><span class="title" style="color:#059669">You Should Ask</span></div>
+    ${d.you_should_ask.map((x,i) => `<div class="list-item"><span class="list-num" style="background:#059669">${i+1}</span><span class="list-text">${esc(x)}</span></div>`).join('')}</div>`;
+  }
+  if (d.power_phrases?.length) {
+    h += `<div class="section"><div class="section-head"><span class="icon">⚡</span><span class="title" style="color:#DC2626">Power Phrases</span></div>
+    ${d.power_phrases.map(x => `<div class="power-card" style="border-left-color:#DC2626"><span>${esc(x)}</span></div>`).join('')}</div>`;
+  }
+  if (d.watch_for?.length) {
+    h += `<div class="section"><div class="section-head"><span class="icon">⚠️</span><span class="title" style="color:#EA580C">Watch For</span></div>
+    ${d.watch_for.map(x => `<div class="warn-item"><span class="icon">⚠️</span><span class="text">${esc(x)}</span></div>`).join('')}</div>`;
+  }
+  if (d.if_stuck) {
+    h += `<div class="section"><div class="section-head"><span class="icon">🔄</span><span class="title" style="color:#7C3AED">If You're Getting Nowhere</span></div>
+    <div class="callout-box" style="border-left-color:#7C3AED;background:#7C3AED0a">${esc(d.if_stuck)}</div></div>`;
+  }
+
+  if (!b.outcome) {
+    h += `<div class="dial-area"><button class="dial-btn" style="background:${dom.accent}" onclick="openOutcomeModal()">📞 I'm Ready — How'd It Go?</button></div>`;
+  } else {
+    const c = { resolved:'#22C55E', callback:'#F59E0B', nowhere:'#EF4444' };
+    const l = { resolved:'✅ Resolved', callback:'🔄 Callback needed', nowhere:'❌ Got nowhere' };
+    h += `<div class="outcome-display" style="border-color:${c[b.outcome]}"><span class="label" style="color:${c[b.outcome]}">${l[b.outcome]}</span>${b.outcomeNotes ? `<span class="notes">${esc(b.outcomeNotes)}</span>` : ''}</div>`;
+  }
+  el.innerHTML = h;
+}
+
+function toggleCheck(el) {
+  el.classList.toggle('done');
+  const box = el.querySelector('.check-box');
+  const accent = getComputedStyle(box).getPropertyValue('--accent').trim() || '#0D9488';
+  box.classList.toggle('checked');
+  box.style.background = el.classList.contains('done') ? accent : 'transparent';
+}
+
+// --- Outcome ---
+function openOutcomeModal() { document.getElementById('outcome-notes').value = ''; document.getElementById('outcome-modal').classList.remove('hidden'); }
+function closeOutcomeModal(e) { if (e && e.target !== e.currentTarget) return; document.getElementById('outcome-modal').classList.add('hidden'); }
+
+function submitOutcome(result) {
+  const notes = document.getElementById('outcome-notes').value.trim();
+  const b = state.briefings.find(x => x.id === state.currentBriefingId);
+  if (b) { b.outcome = result; b.outcomeNotes = notes; saveState(); }
+  document.getElementById('outcome-modal').classList.add('hidden');
+  if (result === 'callback' && b) {
+    document.getElementById('call-input').value = `Follow-up call: ${b.input}. Previous result: needed callback.${notes ? ' Notes: ' + notes : ''}`;
+    updatePrepBtn();
+  }
+  goHome();
+}
+
+// --- History ---
+function showHistory() {
+  const el = document.getElementById('screen-history');
+  const sorted = [...state.briefings].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  let h = `<div class="brief-topbar"><button class="back-btn" onclick="goHome()">← Back</button><span class="history-title">Your Calls</span></div>`;
+  if (!sorted.length) {
+    h += `<div class="empty-state"><span style="font-size:48px">📋</span><p>No call briefings yet.</p></div>`;
+  } else {
+    h += '<div class="history-list">';
+    sorted.forEach(b => {
+      const dom = DOMAINS[b.domain];
+      const date = new Date(b.createdAt).toLocaleDateString('en-US', { month:'short', day:'numeric' });
+      const c = { resolved:'#22C55E', callback:'#F59E0B', nowhere:'#EF4444' };
+      const l = { resolved:'✅ Resolved', callback:'🔄 Callback', nowhere:'❌ No resolution' };
+      h += `<button class="history-card" onclick="viewBriefing('${b.id}')">
+        <div class="history-card-top"><span class="history-badge" style="background:${dom.bg};color:${dom.accent}">${dom.icon} ${dom.label}</span><span class="history-date">${date}</span></div>
+        <div class="history-input">${esc(b.input)}</div>
+        ${b.outcome ? `<div class="history-outcome" style="color:${c[b.outcome]}">${l[b.outcome]}</div>` : ''}
+      </button>`;
+    });
+    h += '</div>';
+  }
+  el.innerHTML = h;
+  showScreen('history');
+}
+
+function viewBriefing(id) {
+  const b = state.briefings.find(x => x.id === id);
+  if (b) { state.currentBriefingId = b.id; renderBriefing(b); showScreen('briefing'); }
+}
+
+// --- Init ---
+document.getElementById('call-input').addEventListener('input', updatePrepBtn);
+document.getElementById('call-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (this.value.trim()) startGeneration(); }
+});
+initExamples();
+updateUsageNote();
+</script>
+</body>
+</html>
